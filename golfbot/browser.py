@@ -34,7 +34,8 @@ def start_browser(headless):
 
     options = uc.ChromeOptions()
     options.add_argument("--user-agent=" + user_agent(version))
-    # undetected-chromedriver sets the window itself: 1920x1080, maximized
+    # undetected-chromedriver sets the window size itself: 1920x1080
+    options.add_argument("--window-position=0,0")
     options.add_argument("--disable-dev-shm-usage")
     # Chrome's "save password?" prompt after the login swallows the hover that opens the Golf menu
     options.add_experimental_option("prefs", {
