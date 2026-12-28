@@ -8,7 +8,7 @@ import subprocess
 import time
 
 DISPLAY = ":99"
-SCREEN = "1600x1000x24"
+SCREEN = "1920x1080x24"  # the window size undetected-chromedriver gives Chrome
 VNC_PORT = 5900
 NOVNC_FILES = "/usr/share/novnc"
 
