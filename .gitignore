@@ -1,0 +1,9 @@
+# Never in this public repo: the club login, captured pages, run folders
+.env
+data/
+captures/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
