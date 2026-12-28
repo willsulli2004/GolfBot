@@ -201,12 +201,15 @@ def record(driver, saver, url, username, password, seconds, timeout=15, poll=0.5
     """Log in, then save every page the person at the browser opens, until it closes."""
     start = time.monotonic()
     driver.get(url)
-    if arrive(driver, saver, timeout) == pages.LOGIN:
+    state = arrive(driver, saver, timeout)
+    # Taken before the login is sent: afterwards the browser may already be on the next page,
+    # which would then count as saved
+    saved = before = driver.execute_script(FINGERPRINT)
+    if state == pages.LOGIN:
         try:
             sign_in(driver, username, password)
         except Missing:
             pass  # the person signs in by hand
-    saved = before = driver.execute_script(FINGERPRINT)
     while time.monotonic() - start < seconds:
         time.sleep(poll)
         try:
