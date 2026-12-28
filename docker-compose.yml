@@ -1,0 +1,10 @@
+services:
+  golfbot:
+    build: .
+    image: golfbot
+    env_file: .env
+    environment:
+      TZ: America/Los_Angeles
+    volumes:
+      # Captured pages land next to this file, in captures/, which git ignores
+      - ./captures:/app/captures
