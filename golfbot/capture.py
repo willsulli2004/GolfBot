@@ -310,7 +310,7 @@ def main(argv=None):
     if recording:
         helpers += display.start_viewer(VIEWER_PORT)
         print("Watch and use the browser at http://<this machine>:%d/vnc.html" % VIEWER_PORT)
-        print("Close the browser window, or press Ctrl+C here, when you are done.", flush=True)
+        print("Close every tab of the browser, or press Ctrl+C here, when you are done.", flush=True)
 
     folder = Path(args.out) / (datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + args.command)
     saver = Saver(folder, args.command)
