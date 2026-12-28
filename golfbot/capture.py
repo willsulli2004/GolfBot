@@ -2,8 +2,8 @@
 
     python -m golfbot.capture walk --date 2027-01-23 --players 4 --course Mountain
     python -m golfbot.capture record
-    python -m golfbot.capture list captures/<folder>
-    python -m golfbot.capture pack captures/<folder>
+    python -m golfbot.capture list captures
+    python -m golfbot.capture pack captures
 
 walk goes from the login to the checkout page by itself and stops there.
 record logs in and then leaves the browser to you, saving each page you open.
@@ -231,12 +231,16 @@ def record(driver, saver, url, username, password, seconds, timeout=15, poll=0.5
 
 
 def list_pages(folder):
-    return [(p.name, p.stat().st_size) for p in sorted(Path(folder).iterdir()) if p.is_file()]
+    """Every saved file under a capture folder, or under the folder that holds them all."""
+    folder = Path(folder)
+    return [(p.relative_to(folder).as_posix(), p.stat().st_size)
+            for p in sorted(folder.rglob("*")) if p.is_file() and p.suffix != ".zip"]
 
 
 def pack(folder):
-    folder = Path(folder)
-    path = folder.parent / (folder.name + ".zip")
+    # The zip goes inside the folder, so that it lands in captures/ and never beside the code
+    folder = Path(folder).resolve()
+    path = folder / (folder.name + ".zip")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, _ in list_pages(folder):
             z.write(folder / name, "%s/%s" % (folder.name, name))
@@ -274,9 +278,10 @@ def parse(argv):
                              help="stop by itself after this long (default 30)")
     for command in (walk_args, record_args):
         command.add_argument("--out", default="captures", help="where capture folders go")
-    for name, text in (("list", "show the files of a capture folder with their sizes"),
-                       ("pack", "make one zip of a capture folder")):
-        commands.add_parser(name, help=text).add_argument("folder")
+    for name, text in (("list", "show the saved files with their sizes"),
+                       ("pack", "make one zip of them")):
+        commands.add_parser(name, help=text).add_argument(
+            "folder", help="one capture folder, or captures for all of them")
     return parser.parse_args(argv)
 
 

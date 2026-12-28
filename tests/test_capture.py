@@ -1,4 +1,7 @@
 import json
+import os
+import signal
+import threading
 import zipfile
 
 import pytest
@@ -151,7 +154,7 @@ def make_folder(tmp_path):
 def test_pack_makes_one_zip_of_the_folder(tmp_path):
     folder = make_folder(tmp_path)
     path = capture.pack(folder)
-    assert path == tmp_path / "20270109_101500_walk.zip"
+    assert path == folder / "20270109_101500_walk.zip"  # inside, so it stays in captures/
     with zipfile.ZipFile(path) as z:
         assert sorted(z.namelist()) == ["20270109_101500_walk/01_login.html",
                                         "20270109_101500_walk/01_login.png",
@@ -170,7 +173,7 @@ def test_command_line_pack_and_list(tmp_path, capsys):
     assert capture.main(["list", str(folder)]) == 0
     assert "01_login.png" in capsys.readouterr().out
     assert capture.main(["pack", str(folder)]) == 0
-    assert str(tmp_path / "20270109_101500_walk.zip") in capsys.readouterr().out
+    assert str(folder / "20270109_101500_walk.zip") in capsys.readouterr().out
 
 
 def test_command_line_refuses_a_date_in_v1_format(capsys):
@@ -185,3 +188,38 @@ def test_command_line_walk_needs_the_login_in_the_environment(monkeypatch, capsy
     code = capture.main(["walk", "--date", "2027-01-23", "--players", "4", "--course", "Mountain"])
     assert code == 2
     assert "CLUB_USERNAME" in capsys.readouterr().err
+
+
+@pytest.mark.browser
+def test_record_ends_when_the_browser_is_closed(site, tmp_path):
+    from golfbot.browser import start_browser
+
+    own = start_browser(headless=True)  # its own Chrome: this test closes it
+    try:
+        threading.Timer(5, os.kill, [own.browser_pid, signal.SIGTERM]).start()
+        saver = capture.Saver(tmp_path, "record")
+        result = capture.record(own, saver, url=site.login_url, username=fakesite.USERNAME,
+                                password=fakesite.PASSWORD, seconds=30, timeout=4)
+    finally:
+        own.quit()
+    assert result == "recorded 2 pages, browser closed"
+
+
+def test_pack_of_the_captures_folder_takes_every_capture_and_no_old_zip(tmp_path):
+    captures = tmp_path / "captures"
+    captures.mkdir()
+    folder = make_folder(captures)
+    capture.pack(folder)  # leaves a zip inside the folder
+    path = capture.pack(captures)
+    assert path == captures / "captures.zip"
+    with zipfile.ZipFile(path) as z:
+        assert sorted(z.namelist()) == ["captures/20270109_101500_walk/01_login.html",
+                                        "captures/20270109_101500_walk/01_login.png",
+                                        "captures/20270109_101500_walk/report.json"]
+
+
+def test_list_of_the_captures_folder_shows_the_files_inside_each_capture(tmp_path):
+    captures = tmp_path / "captures"
+    captures.mkdir()
+    make_folder(captures)
+    assert capture.list_pages(captures)[0] == ("20270109_101500_walk/01_login.html", 18)
