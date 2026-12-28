@@ -1,0 +1,4 @@
+selenium==4.55.0
+undetected-chromedriver==3.5.5
+setuptools
+pytest==9.2.0
